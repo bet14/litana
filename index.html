@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LitAna - Danh sách báo cáo</title>
+<link rel="stylesheet" href="output/assets/styles.css">
+</head>
+<body>
+<header class="top-bar">
+  <div>
+    <h1>LitAna</h1>
+    <div class="meta">22 báo cáo · 3 tác phẩm</div>
+  </div>
+  <div class="top-bar-actions">
+    <button class="theme-toggle" onclick="toggleTheme()">Sáng/Tối</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="toolbar">
+    <input id="search-input" type="text" class="vocab-search" placeholder="Tìm theo tên tác phẩm, tác giả, hoặc chunk..." oninput="renderIndexPage()">
+  </div>
+
+  <div id="recent-section">
+    <div class="section-title">Cập nhật gần đây</div>
+    <div class="recent-row" id="recent-row"></div>
+  </div>
+
+  <div class="section-title">Tất cả tác phẩm</div>
+  <div class="work-list" id="work-list"></div>
+  <p id="empty-msg" class="empty-msg">Không tìm thấy báo cáo phù hợp.</p>
+</div>
+
+<script>
+const LITANA_FILES = [{"file": "output/chunk_018_litana_20260703.html", "filename": "chunk_018_litana_20260703", "chunk_label": "Chunk 18", "title": "Le Temps qui reste (thử nghiệm)", "author": "Tác giả chưa xác định", "date": "20260703", "mtime": 1783115185.5399804}, {"file": "output/chunk_025_KhongRoTuaDe_KhongRoTacGia_20260703.html", "filename": "chunk_025_KhongRoTuaDe_KhongRoTacGia_20260703", "chunk_label": "Chunk 25", "title": "", "author": "", "date": "20260703", "mtime": 1783115463.7999456}, {"file": "output/chunk_025_la-maison-vide_Laurent Mauvignier_20260704.html", "filename": "chunk_025_la-maison-vide_Laurent Mauvignier_20260704", "chunk_label": "Chunk 25", "title": "la-maison-vide", "author": "Laurent Mauvignier", "date": "20260704", "mtime": 1783140035.4103146}, {"file": "output/chunk_026_la-maison-vide_Laurent Mauvignier_20260704.html", "filename": "chunk_026_la-maison-vide_Laurent Mauvignier_20260704", "chunk_label": "Chunk 26", "title": "la-maison-vide", "author": "Laurent Mauvignier", "date": "20260704", "mtime": 1783140123.4904048}, {"file": "output/chunk_027_la-maison-vide_Laurent Mauvignier_20260704.html", "filename": "chunk_027_la-maison-vide_Laurent Mauvignier_20260704", "chunk_label": "Chunk 27", "title": "la-maison-vide", "author": "Laurent Mauvignier", "date": "20260704", "mtime": 1783140206.338636}, {"file": "output/chunk_029_la-maison-vide_Laurent Mauvignier_20260704.html", "filename": "chunk_029_la-maison-vide_Laurent Mauvignier_20260704", "chunk_label": "Chunk 29", "title": "la-maison-vide", "author": "Laurent Mauvignier", "date": "20260704", "mtime": 1783140288.725136}, {"file": "output/chunk_030_la-maison-vide_Laurent Mauvignier_20260704.html", "filename": "chunk_030_la-maison-vide_Laurent Mauvignier_20260704", "chunk_label": "Chunk 30", "title": "la-maison-vide", "author": "Laurent Mauvignier", "date": "20260704", "mtime": 1783140384.3588948}, {"file": "output/chunk_032_la-maison-vide_Laurent Mauvignier_20260704.html", "filename": "chunk_032_la-maison-vide_Laurent Mauvignier_20260704", "chunk_label": "Chunk 32", "title": "la-maison-vide", "author": "Laurent Mauvignier", "date": "20260704", "mtime": 1783140471.341519}, {"file": "output/chunk_033_la-maison-vide_Laurent Mauvignier_20260704.html", "filename": "chunk_033_la-maison-vide_Laurent Mauvignier_20260704", "chunk_label": "Chunk 33", "title": "la-maison-vide", "author": "Laurent Mauvignier", "date": "20260704", "mtime": 1783161833.6750584}, {"file": "output/chunk_034_la-maison-vide_Laurent Mauvignier_20260704.html", "filename": "chunk_034_la-maison-vide_Laurent Mauvignier_20260704", "chunk_label": "Chunk 34", "title": "la-maison-vide", "author": "Laurent Mauvignier", "date": "20260704", "mtime": 1783161933.4743862}, {"file": "output/chunk_035_la-maison-vide_Laurent Mauvignier_20260704.html", "filename": "chunk_035_la-maison-vide_Laurent Mauvignier_20260704", "chunk_label": "Chunk 35", "title": "la-maison-vide", "author": "Laurent Mauvignier", "date": "20260704", "mtime": 1783162047.7784228}, {"file": "output/chunk_036_la-maison-vide_Laurent Mauvignier_20260704.html", "filename": "chunk_036_la-maison-vide_Laurent Mauvignier_20260704", "chunk_label": "Chunk 36", "title": "la-maison-vide", "author": "Laurent Mauvignier", "date": "20260704", "mtime": 1783162147.1937141}, {"file": "output/chunk_037_la-maison-vide_Laurent Mauvignier_20260704.html", "filename": "chunk_037_la-maison-vide_Laurent Mauvignier_20260704", "chunk_label": "Chunk 37", "title": "la-maison-vide", "author": "Laurent Mauvignier", "date": "20260704", "mtime": 1783162248.0261226}, {"file": "output/chunk_038_la-maison-vide_Laurent Mauvignier_20260704.html", "filename": "chunk_038_la-maison-vide_Laurent Mauvignier_20260704", "chunk_label": "Chunk 38", "title": "la-maison-vide", "author": "Laurent Mauvignier", "date": "20260704", "mtime": 1783162317.3942935}, {"file": "output/chunk_039_la-maison-vide_Laurent Mauvignier_20260704.html", "filename": "chunk_039_la-maison-vide_Laurent Mauvignier_20260704", "chunk_label": "Chunk 39", "title": "la-maison-vide", "author": "Laurent Mauvignier", "date": "20260704", "mtime": 1783162386.1283765}, {"file": "output/chunk_040_la-maison-vide_Laurent Mauvignier_20260704.html", "filename": "chunk_040_la-maison-vide_Laurent Mauvignier_20260704", "chunk_label": "Chunk 40", "title": "la-maison-vide", "author": "Laurent Mauvignier", "date": "20260704", "mtime": 1783162457.328966}, {"file": "output/chunk_041_la-maison-vide_Laurent Mauvignier_20260704.html", "filename": "chunk_041_la-maison-vide_Laurent Mauvignier_20260704", "chunk_label": "Chunk 41", "title": "la-maison-vide", "author": "Laurent Mauvignier", "date": "20260704", "mtime": 1783162529.2861905}, {"file": "output/chunk_042_la-maison-vide_Laurent Mauvignier_20260704.html", "filename": "chunk_042_la-maison-vide_Laurent Mauvignier_20260704", "chunk_label": "Chunk 42", "title": "la-maison-vide", "author": "Laurent Mauvignier", "date": "20260704", "mtime": 1783162593.4988961}, {"file": "output/chunk_043_la-maison-vide_Laurent Mauvignier_20260704.html", "filename": "chunk_043_la-maison-vide_Laurent Mauvignier_20260704", "chunk_label": "Chunk 43", "title": "la-maison-vide", "author": "Laurent Mauvignier", "date": "20260704", "mtime": 1783162654.840579}, {"file": "output/chunk_044_la-maison-vide_Laurent Mauvignier_20260704.html", "filename": "chunk_044_la-maison-vide_Laurent Mauvignier_20260704", "chunk_label": "Chunk 44", "title": "la-maison-vide", "author": "Laurent Mauvignier", "date": "20260704", "mtime": 1783162712.8368957}, {"file": "output/chunk_045_la-maison-vide_Laurent Mauvignier_20260704.html", "filename": "chunk_045_la-maison-vide_Laurent Mauvignier_20260704", "chunk_label": "Chunk 45", "title": "la-maison-vide", "author": "Laurent Mauvignier", "date": "20260704", "mtime": 1783162785.8350923}, {"file": "output/chunk_046_la-maison-vide_Laurent Mauvignier_20260704.html", "filename": "chunk_046_la-maison-vide_Laurent Mauvignier_20260704", "chunk_label": "Chunk 46", "title": "la-maison-vide", "author": "Laurent Mauvignier", "date": "20260704", "mtime": 1783162869.1665864}];
+</script>
+<script src="output/assets/script.js"></script>
+</body>
+</html>
