@@ -38,6 +38,69 @@ function copyQuote(button) {
   });
 }
 
+/* Report page: prev/next chunk nav arrows, built dynamically from
+   assets/files.json (written by rebuild_index()) instead of being baked into
+   each report's HTML - this way reports generated before this feature
+   existed still get the buttons, with no regeneration needed.
+   Note: fetch() of a local file is blocked when a report is opened directly
+   via file:// (double-click) - the buttons only appear when served over
+   http(s), e.g. via serve.bat or a published site. */
+function chunkNumber(filename) {
+  const match = /^chunk[_-]?0*(\d+)/i.exec(filename || "");
+  return match ? parseInt(match[1], 10) : null;
+}
+
+function buildNavArrow(direction, neighbor) {
+  const a = document.createElement("a");
+  a.id = `nav-${direction}`;
+  a.className = `nav-arrow nav-${direction}`;
+  a.innerHTML = direction === "prev" ? "&larr;" : "&rarr;";
+  if (neighbor) {
+    a.href = `${neighbor.filename}.html`;
+    const label = neighbor.chunk_label || neighbor.filename;
+    a.title = label;
+    a.setAttribute("aria-label", `${direction === "prev" ? "Chunk trước" : "Chunk sau"}: ${label}`);
+  } else {
+    a.classList.add("disabled");
+    a.setAttribute("aria-disabled", "true");
+    a.setAttribute("aria-label", direction === "prev" ? "Không có chunk trước" : "Không có chunk sau");
+  }
+  document.body.appendChild(a);
+}
+
+function initNavArrows() {
+  const stem = decodeURIComponent(location.pathname.split("/").pop() || "").replace(/\.html$/i, "");
+  if (!stem || stem === "index") return;
+  fetch("assets/files.json")
+    .then((r) => r.json())
+    .then((files) => {
+      const current = files.find((f) => f.filename === stem);
+      if (!current) return;
+      const sameWork = files
+        .filter((f) => f.title === current.title && f.author === current.author)
+        .sort((a, b) => (chunkNumber(a.filename) ?? 0) - (chunkNumber(b.filename) ?? 0));
+      const idx = sameWork.findIndex((f) => f.filename === stem);
+      buildNavArrow("prev", idx > 0 ? sameWork[idx - 1] : null);
+      buildNavArrow("next", idx < sameWork.length - 1 ? sameWork[idx + 1] : null);
+    })
+    .catch(() => {});
+}
+
+document.addEventListener("DOMContentLoaded", initNavArrows);
+
+/* Arrow keys jump to the prev/next chunk button, unless the user is typing
+   in a text field (e.g. the vocab search box). */
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  const active = document.activeElement;
+  const typing = active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.isContentEditable);
+  if (typing) return;
+  const target = document.getElementById(e.key === "ArrowLeft" ? "nav-prev" : "nav-next");
+  if (target && !target.classList.contains("disabled")) {
+    window.location.href = target.getAttribute("href");
+  }
+});
+
 function filterVocab(input) {
   const query = input.value.trim().toLowerCase();
   const rows = document.querySelectorAll("table.vocab-table tbody tr");
