@@ -204,6 +204,14 @@ section.block > h2 {
   margin: 0 0 6px;
 }
 
+.quote-pinyin {
+  color: var(--accent);
+  font-size: .82rem;
+  font-style: italic;
+  margin: 0 0 4px;
+  opacity: .85;
+}
+
 button.copy-btn {
   border: none;
   background: transparent;
