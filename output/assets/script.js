@@ -38,13 +38,13 @@ function copyQuote(button) {
   });
 }
 
-/* Report page: prev/next chunk nav arrows, built dynamically from
-   assets/files.json (written by rebuild_index()) instead of being baked into
-   each report's HTML - this way reports generated before this feature
-   existed still get the buttons, with no regeneration needed.
-   Note: fetch() of a local file is blocked when a report is opened directly
-   via file:// (double-click) - the buttons only appear when served over
-   http(s), e.g. via serve.bat or a published site. */
+/* Report page: prev/next chunk nav arrows.
+   Primary source: the #litana-nav-data <script> tag baked into this report's
+   own HTML by rebuild_index() - works even when the report is opened
+   directly via file:// (double-click), since it needs no network/fetch call.
+   Fallback: fetch assets/files.json (only works when served over http(s),
+   e.g. via serve.bat) - kept for reports generated before this feature
+   existed, whose HTML wasn't regenerated yet. */
 function chunkNumber(filename) {
   const match = /^chunk[_-]?0*(\d+)/i.exec(filename || "");
   return match ? parseInt(match[1], 10) : null;
@@ -68,7 +68,22 @@ function buildNavArrow(direction, neighbor) {
   document.body.appendChild(a);
 }
 
-function initNavArrows() {
+function initNavArrowsFromEmbeddedData() {
+  const el = document.getElementById("litana-nav-data");
+  if (!el) return false;
+  let data;
+  try {
+    data = JSON.parse(el.textContent || "{}");
+  } catch {
+    return false;
+  }
+  if (!data || (!data.prev && !data.next)) return false;
+  buildNavArrow("prev", data.prev || null);
+  buildNavArrow("next", data.next || null);
+  return true;
+}
+
+function initNavArrowsFromFetch() {
   const stem = decodeURIComponent(location.pathname.split("/").pop() || "").replace(/\.html$/i, "");
   if (!stem || stem === "index") return;
   fetch("assets/files.json")
@@ -76,14 +91,20 @@ function initNavArrows() {
     .then((files) => {
       const current = files.find((f) => f.filename === stem);
       if (!current) return;
+      const currentKey = `${normalizeKey(current.title)}|||${normalizeKey(current.author)}`;
       const sameWork = files
-        .filter((f) => f.title === current.title && f.author === current.author)
+        .filter((f) => `${normalizeKey(f.title)}|||${normalizeKey(f.author)}` === currentKey)
         .sort((a, b) => (chunkNumber(a.filename) ?? 0) - (chunkNumber(b.filename) ?? 0));
       const idx = sameWork.findIndex((f) => f.filename === stem);
       buildNavArrow("prev", idx > 0 ? sameWork[idx - 1] : null);
       buildNavArrow("next", idx < sameWork.length - 1 ? sameWork[idx + 1] : null);
     })
     .catch(() => {});
+}
+
+function initNavArrows() {
+  if (initNavArrowsFromEmbeddedData()) return;
+  initNavArrowsFromFetch();
 }
 
 document.addEventListener("DOMContentLoaded", initNavArrows);
@@ -125,20 +146,44 @@ function fmtMtime(ts) {
   return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+/* Folds AI-extracted title/author to a comparable key: strips accents,
+   lowercases, collapses whitespace. The AI re-guesses title/author separately
+   for every chunk, so the same book can come back as "Du cote de chez Swann"
+   for one chunk and "Du côté de chez Swann" for another - grouping on the raw
+   string would split one work into several index entries. Mirrors
+   _normalize_key() in core/html_generator.py. */
+function normalizeKey(str) {
+  return String(str || "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+function mostCommon(counts) {
+  return [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
+}
+
 function groupByWork(files) {
   const groups = new Map();
   files.forEach((f) => {
-    const key = `${f.title || ""}|||${f.author || ""}`;
+    const key = `${normalizeKey(f.title)}|||${normalizeKey(f.author)}`;
     if (!groups.has(key)) {
-      groups.set(key, {
-        title: f.title || "Không rõ tựa đề",
-        author: f.author || "",
-        items: [],
-      });
+      groups.set(key, { titleCounts: new Map(), authorCounts: new Map(), items: [] });
     }
-    groups.get(key).items.push(f);
+    const g = groups.get(key);
+    const title = f.title || "Không rõ tựa đề";
+    const author = f.author || "";
+    g.titleCounts.set(title, (g.titleCounts.get(title) || 0) + 1);
+    g.authorCounts.set(author, (g.authorCounts.get(author) || 0) + 1);
+    g.items.push(f);
   });
-  return [...groups.values()];
+  return [...groups.values()].map((g) => ({
+    title: mostCommon(g.titleCounts),
+    author: mostCommon(g.authorCounts),
+    items: g.items,
+  }));
 }
 
 function renderIndexPage() {
